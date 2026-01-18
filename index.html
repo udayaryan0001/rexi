@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Wellbeing - Parental Controls</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #191c20;
+            color: #dadce0;
+            min-height: 100vh;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background: #191c20;
+            margin: 0 auto;
+            overflow-x: hidden;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .status-bar {
+            height: 32px;
+            background: #191c20;
+            color: #c4c7c5;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .status-left {
+            font-weight: 500;
+        }
+
+        .status-right {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .content {
+            height: calc(100% - 32px);
+            overflow-y: auto;
+            background: #191c20;
+            scrollbar-width: none;
+        }
+
+        .battery-container {
+            height: 13px;
+            padding: 0 2px;
+            min-width: 18px;
+            border: 1px solid #c4c7c5;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 6px;
+            position: relative;
+            background: #5bb974;
+        }
+
+        .battery-container::after {
+            content: '';
+            position: absolute;
+            right: -3px;
+            top: 3px;
+            width: 2px;
+            height: 7px;
+            background: #c4c7c5;
+            border-radius: 0 1px 1px 0;
+        }
+
+        #statusBarBattery {
+            font-size: 9px;
+            font-weight: 700;
+            color: #191c20;
+            line-height: 1;
+            font-family: sans-serif;
+        }
+
+        .content::-webkit-scrollbar {
+            display: none;
+        }
+
+        .header {
+            padding: 12px 16px;
+            font-size: 20px;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: #191c20;
+            border-bottom: none;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .back-arrow {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .title {
+            flex: 1;
+            font-size: 17px;
+            color: #e8e8e8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .menu-icon {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .subtitle {
+            padding: 12px 16px 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #7a8189;
+            font-size: 13px;
+        }
+
+        .subtitle-icon {
+            color: #4a9eff;
+            font-size: 16px;
+        }
+
+        .chart-container {
+            padding: 16px 20px 8px;
+            position: relative;
+        }
+
+        .donut-wrapper {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .donut {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .donut svg {
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
+        }
+
+        .circle-bg {
+            fill: none;
+            stroke: #2d3135;
+            stroke-width: 8;
+        }
+
+        .circle-segment {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: all 0.6s ease;
+        }
+
+        .segment-telegram {
+            stroke: #4a90e2;
+        }
+
+        .segment-clock {
+            stroke: #e85d5d;
+        }
+
+        .segment-other {
+            stroke: #f5a623;
+        }
+
+        .center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .time-label {
+            font-size: 10px;
+            color: #9aa0a6;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .time-big {
+            font-size: 22px;
+            font-weight: 400;
+            color: #e3e3e3;
+        }
+
+        /* App labels around the chart */
+        .app-label {
+            position: absolute;
+            font-size: 11px;
+            color: #9aa0a6;
+            font-weight: 500;
+        }
+
+        .label-telegram {
+            bottom: 20px;
+            right: 10px;
+        }
+
+        .label-clock {
+            top: 50px;
+            left: 0;
+        }
+
+        .label-other {
+            top: 30px;
+            right: 20px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            padding: 24px 40px 16px;
+            text-align: center;
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: 400;
+            color: #e3e3e3;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #c4c7c5;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: #9aa0a6;
+            padding: 0 24px 20px;
+            line-height: 1.4;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .info-icon {
+            font-size: 16px;
+            margin-top: 1px;
+        }
+
+        .view-details {
+            padding: 0 16px 20px;
+        }
+
+        .view-details-link {
+            color: #8ab4f8;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 500;
+        }
+
+        .divider {
+            height: 1px;
+            background: #2d3135;
+            margin: 0;
+        }
+
+        .section {
+            padding: 0 16px 16px;
+        }
+
+        .section-title {
+            color: #5f6368;
+            font-size: 11px;
+            font-weight: 500;
+            margin-bottom: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 16px 8px 8px;
+        }
+
+        .item {
+            background: transparent;
+            padding: 16px 8px;
+            margin-bottom: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+
+
+        .item-left {
+            font-size: 14px;
+            color: #e8e8e8;
+            font-weight: 400;
+        }
+
+        .item-right {
+            font-size: 13px;
+            color: #7a8189;
+            font-weight: 400;
+        }
+
+        .item-off {
+            color: #7a8189;
+        }
+
+        .divider {
+            height: 1px;
+            background: #2c2c2e;
+            margin: 20px 0;
+        }
+
+        /* Customization Button */
+        .customize-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .customize-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.6);
+        }
+
+        .customize-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* Modal Panel */
+        .modal-panel {
+            background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .modal-panel::-webkit-scrollbar-track {
+            background: #2c2c2e;
+            border-radius: 4px;
+        }
+
+        .modal-panel::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #8e8e93;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            transform: rotate(90deg);
+        }
+
+        .modal-section {
+            margin-bottom: 28px;
+        }
+
+        .section-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #667eea;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 13px;
+            color: #8e8e93;
+            margin-bottom: 6px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            background: #2c2c2e;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: #ffffff;
+            font-size: 15px;
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #1c1c1e;
+        }
+
+        .app-item {
+            background: #2c2c2e;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .app-item:hover {
+            border-color: #667eea;
+        }
+
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .app-name-input {
+            flex: 1;
+            margin-right: 12px;
+        }
+
+        .delete-app-btn {
+            background: #ff3b30;
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .delete-app-btn:hover {
+            background: #ff2d20;
+            transform: scale(1.05);
+        }
+
+        .app-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .color-input-wrapper {
+            position: relative;
+        }
+
+        .color-preview {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 2px solid #1c1c1e;
+        }
+
+        .color-input {
+            padding-left: 48px;
+        }
+
+        .add-app-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 12px;
+        }
+
+        .add-app-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #34c759 0%, #30d158 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 199, 89, 0.4);
+        }
+
+        .percentage-warning {
+            background: #ff9500;
+            color: #000;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .percentage-warning.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="phone-frame">
+        <div class="status-bar">
+            <div class="status-left">
+                <span id="statusBarTime">11:06 AM</span>
+                <!-- Silent Icon -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#c4c7c5" style="margin-left: 8px;">
+                    <path
+                        d="M11.5714 22.8571C12.7143 22.8571 13.8571 21.7143 13.8571 20.5714H9.28571C9.28571 21.7143 10.4286 22.8571 11.5714 22.8571ZM22.8571 20.5714V19.4286H20.5714V11.4286C20.5714 7.42857 18.2857 4.57143 14.8571 3.42857V2.28571C14.8571 0 11.4286 0 11.4286 2.28571V3.42857C7.85714 3.42857 5.71429 6.28571 5.71429 10.2857V12.5714L1.14286 8L0 9.14286L23.1429 32L6.85714 16H2.28571V20.5714H22.8571ZM6.85714 13.7143L18.2857 25.1429H18.2857V20.5714H6.85714V13.7143Z" />
+                </svg>
+                <!-- Alarm Icon -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#c4c7c5" style="margin-left: 4px;">
+                    <path
+                        d="M22 5.7l-4.6-3.9-1.3 1.5 4.6 3.9L22 5.7zM7.9 3.3L6.6 1.8 2 5.7l1.3 1.5 4.6-3.9zM12 4c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z" />
+                </svg>
+            </div>
+            <div class="status-right">
+                <!-- Signal -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#c4c7c5">
+                    <path d="M2 22h20V2z" />
+                </svg>
+                <!-- Wifi -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#c4c7c5" style="margin-left: 4px;">
+                    <path
+                        d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.07 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z" />
+                </svg>
+                <!-- Battery -->
+                <div class="battery-container">
+                    <span id="statusBarBattery">49</span>
+                </div>
+                <!-- Lightning -->
+                <svg width="10" height="16" viewBox="0 0 24 24" fill="#c4c7c5" style="margin-left: 2px;">
+                    <path d="M7 2v11h3v9l7-12h-4l4-8z" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="content">
+
+            <div class="header">
+                <span class="back-arrow">←</span>
+                <div class="title">Digital Wellbeing and parental cont...</div>
+                <span class="menu-icon">⋮</span>
+            </div>
+
+            <div class="subtitle">
+                <span class="subtitle-icon">📊</span>
+                <span>Your Digital Wellbeing tools</span>
+            </div>
+
+            <div class="chart-container">
+                <div class="donut-wrapper">
+                    <div class="donut">
+                        <div class="donut">
+                            <svg width="180" height="180" viewBox="0 0 180 180">
+                                <!-- Background circle -->
+                                <circle class="circle-bg" cx="90" cy="90" r="76" stroke-dasharray="477" />
+                                <!-- Segments will be dynamically added by JavaScript -->
+                            </svg>
+
+                            <div class="center-text">
+                                <div class="time-label">TODAY</div>
+                                <div class="time-big" id="totalTime">2 hrs, 58 mins</div>
+                            </div>
+                        </div>
+
+                        <!-- App labels positioned around the chart -->
+                        <div class="app-label label-telegram">Telegram</div>
+                        <div class="app-label label-clock">Clock</div>
+                        <div class="app-label label-other">Other</div>
+                    </div>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <div class="stat-number" id="unlocks">2</div>
+                        <div class="stat-label">Unlocks</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="notifications">22</div>
+                        <div class="stat-label">Notifications</div>
+                    </div>
+                </div>
+
+                <div class="info-text">
+                    <span class="info-icon">ℹ️</span>
+                    <span>This data is from your personal profile and doesn't include other<br>profile
+                        activities.</span>
+                </div>
+
+                <div class="view-details">
+                    <a href="#" class="view-details-link">View app activity details</a>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="section">
+                    <div class="section-title">WAYS TO DISCONNECT</div>
+
+                    <div class="item">
+                        <div class="item-left">App timers</div>
+                        <div class="item-right">No timers set</div>
+                    </div>
+
+                    <div class="item">
+                        <div class="item-left">Bedtime mode</div>
+                        <div class="item-right item-off">Off</div>
+                    </div>
+
+                    <div class="item">
+                        <div class="item-left">Focus</div>
+                        <div class="item-right">Tap to set up</div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="section">
+                    <div class="section-title">REDUCE INTERRUPTIONS</div>
+
+                    <div class="item">
+                        <div class="item-left">Manage notifications</div>
+                    </div>
+
+                    <div class="item">
+                        <div class="item-left">Do Not Disturb</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Customization Button -->
+        <button class="customize-btn" onclick="openCustomizer()" title="Customize Settings">⚙️</button>
+
+        <!-- Customization Modal -->
+        <div class="modal-overlay" id="customizerModal">
+            <div class="modal-panel">
+                <div class="modal-header">
+                    <h2 class="modal-title">🎨 Customize Settings</h2>
+                    <button class="close-btn" onclick="closeCustomizer()">×</button>
+                </div>
+
+                <!-- Status Bar Section -->
+                <div class="modal-section">
+                    <div class="section-label">🔋 Status Bar</div>
+                    <div class="input-group">
+                        <label class="input-label">Clock Time</label>
+                        <input type="text" class="input-field" id="statusTimeInput" placeholder="e.g., 10:00 AM">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Battery %</label>
+                        <input type="text" class="input-field" id="statusBatteryInput" placeholder="e.g., 80%">
+                    </div>
+                </div>
+
+                <!-- Time & Stats Section -->
+                <div class="modal-section">
+                    <div class="section-label">📊 Time & Statistics</div>
+                    <div class="input-group">
+                        <label class="input-label">Total Time</label>
+                        <input type="text" class="input-field" id="totalTimeInput" placeholder="e.g., 5 hrs, 30 mins">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Unlocks</label>
+                        <input type="number" class="input-field" id="unlocksInput" placeholder="e.g., 15">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Notifications</label>
+                        <input type="number" class="input-field" id="notificationsInput" placeholder="e.g., 47">
+                    </div>
+                </div>
+
+                <!-- Apps Section -->
+                <div class="modal-section">
+                    <div class="section-label">📱 Apps Usage</div>
+                    <div id="appsContainer"></div>
+                    <button class="add-app-btn" onclick="addNewApp()">+ Add New App</button>
+                    <div class="percentage-warning" id="percentageWarning">
+                        ⚠️ Warning: Percentages must add up to 100%
+                    </div>
+                </div>
+
+                <!-- Save Button -->
+                <button class="save-btn" onclick="saveCustomization()">💾 Save & Apply Changes</button>
+                <button class="save-btn"
+                    style="background: linear-gradient(135deg, #007aff 0%, #0056b3 100%); margin-top: 10px;"
+                    onclick="downloadScreenshot()">� Download Screenshot</button>
+            </div>
+        </div>
+
+        <script>
+            // ============================================
+            // 🎨 CUSTOMIZABLE CONFIGURATION - EDIT THIS!
+            // ============================================
+
+            const config = {
+                // Time display
+                totalTime: "2 hrs, 58 mins",
+
+                // Stats
+                unlocks: 2,
+                notifications: 22,
+
+                // 📱 ADD YOUR CUSTOM APPS HERE!
+                // Each app needs: name, percentage, color, and position
+                // Apps are rendered clockwise starting from the top (12 o'clock)
+                apps: [
+                    {
+                        name: "Other",
+                        percentage: 8,
+                        color: "#f5a623",      // Orange/Yellow
+                        labelPosition: { top: "-15px", right: "60px" }
+                    },
+                    {
+                        name: "Telegram",
+                        percentage: 70,
+                        color: "#4a90e2",      // Blue
+                        labelPosition: { bottom: "25px", right: "-45px" }
+                    },
+                    {
+                        name: "Clock",
+                        percentage: 22,
+                        color: "#e85d5d",      // Red
+                        labelPosition: { top: "40px", left: "-45px" }
+                    }
+                ]
+            };
+
+            // ============================================
+            // 🚀 AUTO-UPDATE FUNCTION (Don't edit this)
+            // ============================================
+
+            function updateDisplay() {
+                // Update text values
+                document.getElementById('totalTime').textContent = config.totalTime;
+                document.getElementById('unlocks').textContent = config.unlocks;
+                document.getElementById('notifications').textContent = config.notifications;
+
+                // Validate percentages
+                const totalPercentage = config.apps.reduce((sum, app) => sum + app.percentage, 0);
+                if (Math.abs(totalPercentage - 100) > 0.1) {
+                    console.warn(`⚠️ Warning: App percentages add up to ${totalPercentage}% instead of 100%`);
+                }
+
+                // Get SVG and wrapper elements
+                const svg = document.querySelector('.donut svg');
+                const wrapper = document.querySelector('.donut-wrapper');
+
+                // Clear existing segments and labels
+                const existingSegments = svg.querySelectorAll('.circle-segment');
+                existingSegments.forEach(seg => seg.remove());
+
+                const existingLabels = wrapper.querySelectorAll('.app-label');
+                existingLabels.forEach(label => label.remove());
+
+                // Chart calculations
+                const circumference = 477; // 2 * PI * radius (76)
+                let cumulativeOffset = 0;
+
+                // Create segments and labels for each app
+                config.apps.forEach((app, index) => {
+                    // Calculate segment length based on percentage
+                    const segmentLength = (app.percentage / 100) * circumference;
+
+                    // Create SVG circle segment
+                    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    circle.classList.add('circle-segment');
+                    circle.setAttribute('cx', '90');
+                    circle.setAttribute('cy', '90');
+                    circle.setAttribute('r', '76');
+
+                    // Set dasharray: segment length, then gap for the rest of circle
+                    circle.setAttribute('stroke-dasharray', `${segmentLength} ${circumference}`);
+
+                    // Set offset: negative cumulative length to rotate clockwise
+                    circle.setAttribute('stroke-dashoffset', -cumulativeOffset);
+
+                    circle.style.stroke = app.color;
+
+                    svg.appendChild(circle);
+
+                    // Create label
+                    const label = document.createElement('div');
+                    label.classList.add('app-label');
+                    label.textContent = app.name;
+
+                    // Apply position
+                    Object.keys(app.labelPosition).forEach(key => {
+                        label.style[key] = app.labelPosition[key];
+                    });
+
+                    wrapper.appendChild(label);
+
+                    // Add current segment length to cumulative offset for next segment
+                    cumulativeOffset += segmentLength;
+                });
+            }
+
+            // Initialize on page load
+            updateDisplay();
+
+            // ============================================
+            // 📖 HOW TO USE THIS:
+            // ============================================
+            //
+            // 1️⃣ CHANGE TIME & STATS:
+            //    config.totalTime = "5 hrs, 30 mins";
+            //    config.unlocks = 15;
+            //    config.notifications = 47;
+            //
+            // 2️⃣ MODIFY EXISTING APPS:
+            //    Just change the percentage or color in the apps array
+            //
+            // 3️⃣ ADD NEW APPS:
+            //    Copy this template and add to the apps array:
+            //    {
+            //        name: "YouTube",
+            //        percentage: 25,
+            //        color: "#ff0000",
+            //        labelPosition: { top: "80px", right: "5px" }
+            //    }
+            //
+            // 4️⃣ REMOVE APPS:
+            //    Just delete the entire app object from the array
+            //
+            // 5️⃣ COLOR PICKER:
+            //    Use any hex color code (e.g., #ff0000 for red)
+            //    Or try: #00ff00 (green), #ff00ff (magenta), #00ffff (cyan)
+            //
+            // 6️⃣ LABEL POSITIONS:
+            //    Use CSS positioning: top, bottom, left, right
+            //    Examples:
+            //    - { top: "20px", left: "10px" }
+            //    - { bottom: "50px", right: "30px" }
+            //    - { top: "100px", left: "50%" }
+            //
+            // ⚠️ IMPORTANT: Make sure all percentages add up to 100!
+            //
+            // ============================================
+
+            // ============================================
+            // 🎛️ CUSTOMIZATION PANEL FUNCTIONS
+            // ============================================
+
+            function openCustomizer() {
+                const modal = document.getElementById('customizerModal');
+                modal.classList.add('active');
+                loadCurrentSettings();
+            }
+
+            function closeCustomizer() {
+                const modal = document.getElementById('customizerModal');
+                modal.classList.remove('active');
+            }
+
+            function loadCurrentSettings() {
+                // Load stats
+                document.getElementById('totalTimeInput').value = config.totalTime;
+                document.getElementById('unlocksInput').value = config.unlocks;
+                document.getElementById('notificationsInput').value = config.notifications;
+
+                // Load status bar
+                document.getElementById('statusTimeInput').value = document.getElementById('statusBarTime').textContent;
+                document.getElementById('statusBatteryInput').value = document.getElementById('statusBarBattery').textContent;
+
+                // Load apps
+                renderApps();
+            }
+
+            function renderApps() {
+                const container = document.getElementById('appsContainer');
+                container.innerHTML = '';
+
+                config.apps.forEach((app, index) => {
+                    const appItem = document.createElement('div');
+                    appItem.className = 'app-item';
+                    appItem.innerHTML = `
+                    <div class="app-header">
+                        <input type="text" class="input-field app-name-input" 
+                               value="${app.name}" 
+                               onchange="updateAppName(${index}, this.value)"
+                               placeholder="App Name">
+                        <button class="delete-app-btn" onclick="deleteApp(${index})">🗑️ Delete</button>
+                    </div>
+                    <div class="app-controls">
+                        <div class="color-input-wrapper">
+                            <div class="color-preview" style="background: ${app.color}"></div>
+                            <input type="text" class="input-field color-input" 
+                                   value="${app.color}" 
+                                   onchange="updateAppColor(${index}, this.value)"
+                                   placeholder="#ff0000">
+                        </div>
+                        <input type="number" class="input-field" 
+                               value="${app.percentage}" 
+                               onchange="updateAppPercentage(${index}, this.value)"
+                               placeholder="%" min="0" max="100">
+                    </div>
+                `;
+                    container.appendChild(appItem);
+                });
+
+                validatePercentages();
+            }
+
+            function updateAppName(index, value) {
+                config.apps[index].name = value;
+            }
+
+            function updateAppColor(index, value) {
+                config.apps[index].color = value;
+                renderApps(); // Re-render to update color preview
+            }
+
+            function updateAppPercentage(index, value) {
+                config.apps[index].percentage = parseFloat(value) || 0;
+                validatePercentages();
+            }
+
+            function deleteApp(index) {
+                if (config.apps.length <= 1) {
+                    alert('⚠️ You must have at least one app!');
+                    return;
+                }
+                config.apps.splice(index, 1);
+                renderApps();
+            }
+
+            function addNewApp() {
+                const newApp = {
+                    name: "New App",
+                    percentage: 10,
+                    color: "#" + Math.floor(Math.random() * 16777215).toString(16),
+                    labelPosition: { top: "60px", left: "30px" }
+                };
+                config.apps.push(newApp);
+                renderApps();
+            }
+
+            function validatePercentages() {
+                const total = config.apps.reduce((sum, app) => sum + app.percentage, 0);
+                const warning = document.getElementById('percentageWarning');
+
+                if (Math.abs(total - 100) > 0.1) {
+                    warning.classList.add('show');
+                    warning.textContent = `⚠️ Warning: Percentages add up to ${total.toFixed(1)}% instead of 100%`;
+                } else {
+                    warning.classList.remove('show');
+                }
+            }
+
+            function saveCustomization() {
+                // Update time & stats
+                config.totalTime = document.getElementById('totalTimeInput').value;
+                config.unlocks = parseInt(document.getElementById('unlocksInput').value) || 0;
+                config.notifications = parseInt(document.getElementById('notificationsInput').value) || 0;
+
+                // Update status bar
+                document.getElementById('statusBarTime').textContent = document.getElementById('statusTimeInput').value;
+                document.getElementById('statusBarBattery').textContent = document.getElementById('statusBatteryInput').value.replace('%', '');
+
+                // Validate percentages
+                const total = config.apps.reduce((sum, app) => sum + app.percentage, 0);
+                if (Math.abs(total - 100) > 0.1) {
+                    alert(`⚠️ Percentages must add up to 100%!\nCurrent total: ${total.toFixed(1)}%`);
+                    return;
+                }
+
+                // Apply changes
+                updateDisplay();
+                closeCustomizer();
+
+                // Show success message
+                showSuccessMessage();
+            }
+
+            function showSuccessMessage() {
+                const btn = document.querySelector('.customize-btn');
+                const originalContent = btn.innerHTML;
+                btn.innerHTML = '✓';
+                btn.style.background = 'linear-gradient(135deg, #34c759 0%, #30d158 100%)';
+
+                setTimeout(() => {
+                    btn.innerHTML = originalContent;
+                    btn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                }, 2000);
+            }
+
+            function downloadScreenshot() {
+                const btn = document.querySelector('button[onclick="downloadScreenshot()"]');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = "⏳ Capturing...";
+
+                // Hide customizable button for the screenshot
+                document.querySelector('.customize-btn').style.display = 'none';
+
+                // Close modal temporarily to view the page
+                document.getElementById('customizerModal').style.display = 'none';
+
+                html2canvas(document.querySelector('.phone-frame'), {
+                    backgroundColor: '#191c20',
+                    scale: 2 // High resolution
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = 'digital-wellbeing-screenshot.png';
+                    link.href = canvas.toDataURL();
+                    link.click();
+
+                    // Restore UI
+                    btn.innerHTML = originalText;
+                    document.querySelector('.customize-btn').style.display = 'flex';
+                    document.getElementById('customizerModal').style.display = 'flex';
+                }).catch(err => {
+                    console.error("Screenshot failed:", err);
+                    btn.innerHTML = "❌ Failed";
+                    document.querySelector('.customize-btn').style.display = 'flex';
+                    document.getElementById('customizerModal').style.display = 'flex';
+                });
+            }
+
+            // Close modal when clicking outside
+            document.getElementById('customizerModal').addEventListener('click', function (e) {
+                if (e.target === this) {
+                    closeCustomizer();
+                }
+            });
+
+            // ============================================
+        </script>
+
+</body>
+
+</html>
